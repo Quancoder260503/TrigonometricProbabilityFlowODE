@@ -150,6 +150,7 @@ def get_parser():
   parser.add_argument("--save_gif", default = True, type = str2bool, required = False, help = "save the denoising process of the inpainting grids as gifs")
   parser.add_argument("--centroid", default = False, type = str2bool, required = False, help = "discritize using centroid ?")
   parser.add_argument("--corrector", default = False, type = str2bool, required = False, help = "using PECE ODE ?") 
+  parser.add_argument("--mix_rate", default = 0.1, type = float, required = False, help = "mix rate for combining radian discritization and sigma discritization")
 
   
   ## Display (sample_process) and inpainting (sample_inpainting)
@@ -163,6 +164,7 @@ def get_parser():
   parser.add_argument("--num_inpaint_images", default = 8, type = int, required = False, help = "validation images to inpaint (grid columns)")
   parser.add_argument("--num_inpaint_samples", default = 4, type = int, required = False, help = "completions per image (grid rows)")
   parser.add_argument("--resample_steps", default = 1, type = int, required = False, help = "RePaint resampling per step (1 = plain replacement, DDPM only)")
+
 
   ## Evaluation (compute_metrics)
   parser.add_argument("--metrics", default = ["fid", "kid", "is", "precision_recall", "density_coverage"], nargs = "+", type = str, required = False,

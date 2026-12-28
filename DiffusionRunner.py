@@ -500,6 +500,7 @@ class Runner(ABC):
     corrector = False, 
     multistep = False, 
     centroid = False, 
+    mix_rate = 0.3, 
     sampler = "edm", 
     num_sampling_steps = 18, 
     sigma_min = None,
@@ -532,6 +533,7 @@ class Runner(ABC):
     :param centroid : find the mid point by centroid ? 
     :param sigma_min : smallest noise level, None = 0.002
     :param sigma_max : largest noise level, None = 80
+    :param mix_rate : combination rate between sigma discritization and radian discritization
     :param solver_order : 1 or 2 for 'edm' and 'edm_stochastic', 1 to 4 for 'fast_edm'
     :param radian_space : 'fast_edm' only, space the noise levels uniformly in omega instead of with the discretization
     :param discretization : 'edm', 'vp' or 've', how the noise levels are spaced ('edm' and 'fast_edm')
@@ -569,6 +571,7 @@ class Runner(ABC):
         sigma_max = sigma_max, 
         epsilon_s = epsilon_s, 
         rho = rho, 
+        mix_rate = mix_rate, 
         condition = condition, 
       )
     elif sampler == "edm": 
@@ -642,16 +645,21 @@ class Runner(ABC):
     :return : None
     """
   
+    radian = self._params['radian_space']
+    rho = 1.0 if radian else self._params['rho']   # radian space always uses rho = 1
+
     folder_name = (
       f"fid_solver_{self._params['sampler']}"
       f"_multisteps_{self._params['multistep']}"
       f"_steps_{self._params['num_sampling_steps']}"
       f"_order_{self._params['solver_order']}"
-      f"_radian_{self._params['radian_space']}"
+      f"_radian_{radian}"
       f"_centroid_{self._params.get('centroid', False)}"
-      f"_rho_{self._params['rho']}"
+      f"_rho_{rho}"
       f"_corrector_{self._params['corrector']}"
     )
+    if not radian:
+      folder_name += f"_mix_rate_{self._params['mix_rate']}"
     
     folder = os.path.join(self._params["image_folder"], folder_name)
     os.makedirs(folder, exist_ok = True)
@@ -676,7 +684,8 @@ class Runner(ABC):
           traj = False,
           corrector = self._params['corrector'], 
           centroid = self._params['centroid'],
-          multistep = self._params['multistep'], 
+          multistep = self._params['multistep'],
+          mix_rate = self._params['mix_rate'],  
           condition = class_labels,
           **self.sampler_kwargs(),
         )

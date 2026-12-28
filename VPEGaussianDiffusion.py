@@ -262,7 +262,8 @@ class VPEGaussianDiffusion(GaussianDiffusion):
 
     return x_next, torch.stack(trajectories, dim = 0)
     
-  def get_radian_noise_scale(self, sigma_min, sigma_max, num_diffusion_steps, sigma_scale, device, rho = 7.0):
+  def get_radian_noise_scale(self, sigma_min, sigma_max, num_diffusion_steps, sigma_scale, device):
+    rho = 1.
     sd = float(torch.as_tensor(self.sigma_data, dtype = torch.float64).mean())
     w_max, w_min = math.atan(sigma_max / sd), math.atan(sigma_min / sd)
     i = torch.arange(num_diffusion_steps, dtype = torch.float64) / max(num_diffusion_steps - 1, 1)
@@ -371,6 +372,7 @@ class VPEGaussianDiffusion(GaussianDiffusion):
     rho = 7.,
     condition = None,
     gaussian_noise = None,
+    mix_rate = 0.3, 
   ): 
     """
     Runge-Kutta sampler in omega space. With z = x / phi(sigma), phi(sigma) = sqrt(sigma^2 + sigma_data^2) and 
@@ -412,11 +414,17 @@ class VPEGaussianDiffusion(GaussianDiffusion):
         sigma_max = schedule_fns['sigma_max'],
         num_diffusion_steps = num_diffusion_steps, 
         sigma_scale = None,
-        rho = rho,  
         device = 'cpu'
       )
     else:
+      # Mix the radian space sampling to balance out the step size in both space
       sigma_steps = schedule_fns['sigma_steps']
+      mix, sd = mix_rate, 0.5 
+      w = torch.atan(sigma_steps / sd)
+      w_even = torch.linspace(float(w[0]), float(w[-1]), len(w), dtype = w.dtype, device = w.device)
+      sigma_steps = sd * torch.tan((1 - mix) * w + mix * w_even)
+
+
     sigma_steps = torch.cat([sigma_steps.cpu(), torch.zeros(1, dtype = torch.float64)])  # end at sigma = 0
     time_steps = sigma_inv(sigma_steps)
 
