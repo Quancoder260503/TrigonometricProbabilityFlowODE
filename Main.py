@@ -261,8 +261,10 @@ if __name__  == '__main__' :
     if args.mode == "train":
       runner.train()
     elif args.mode == "sample_process":
-      state = torch.load(runner.checkpoint_path(), map_location = runner._device)
-      runner._ema_model.load_state_dict(state["ema_model"])
+      if runner._params['model_architecture'] != 'karras_net': 
+        state = torch.load(runner.checkpoint_path(), map_location = runner._device)
+        runner._ema_model.load_state_dict(state["ema_model"])
+        runner._logger.info(f"[INFO] Loading EMA Checkpoint")
       runner.sample_process()
     elif args.mode == "sample_inpainting":
       runner.sample_inpainting()

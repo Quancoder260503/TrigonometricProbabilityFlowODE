@@ -751,55 +751,76 @@ class Runner(ABC):
         f.write(",".join(results.keys()) + "\n")
       f.write(",".join(str(v) for v in results.values()) + "\n")
     return results
-
-
+  
   @torch.no_grad()
   def sample_process(self):
     """
-    Display the denoising process : num_display samples generated together, saved in <image_folder>/process as
+    Display the denoising process : num_display samples generated together, saved in <image_folder>/process_<solver settings> as
       - process.gif : the grid of x_t going from noise to data samples
       - process_strip.png : a few samples (rows) at evenly spaced steps (columns)
       - samples.png : the final grid
     Noisy frames are divided by their std for display, otherwise the first frames are saturated noise.
     :return : None
     """
-    folder = os.path.join(self._params["image_folder"], "process")
+    p = self._params
+    folder_name = (
+      f"process_{p['sampler']}"
+      f"_multistep_{p['multistep']}"
+      f"_steps_{p['num_sampling_steps']}"
+      f"_order_{p['solver_order']}"
+      f"_radian_{p['radian_space']}"
+      f"_centroid_{p['centroid']}"
+      f"_corrector_{p['corrector']}"
+      f"_mix_rate_{p['mix_rate']}"
+    )
+    folder = os.path.join(p["image_folder"], folder_name) # one folder per solver, so nothing is overwritten
     os.makedirs(folder, exist_ok = True)
-    num_display = self._params["num_display"]
-    sampler_kwargs = self.sampler_kwargs()
+    num_display = p["num_display"]
+    images_per_row = min(8, num_display)
+
+    num_classes = p["num_classes"]
+    torch.manual_seed(0) # same noise and labels for every solver
+    class_labels = None
+    if num_classes:
+      class_labels = torch.eye(num_classes, device = self._device)[torch.randint(num_classes, size = [num_display], device = self._device)]
 
     samples, trajectories, pred_x0 = self.sampling_fn(
       model = self.sampling_model(),
       shape = self.sample_shape(num_display),
       device = self._device,
-      traj = True, 
-      **sampler_kwargs, 
+      traj = True,
+      corrector = p["corrector"],
+      centroid = p["centroid"],
+      multistep = p["multistep"],
+      mix_rate = p["mix_rate"],
+      condition = class_labels,
+      **self.sampler_kwargs(),
     )
     trajectories = trajectories.cpu()
-    display = lambda x : x / x.flatten(1).std(dim = 1).clamp(min = 1.).view(-1, 1, 1, 1) # keep noisy frames in range
-    num_rows = int(math.ceil(math.sqrt(num_display)))
+    display = lambda x : x / x.flatten(1).std(dim = 1).clamp(min = 1.).view(-1, 1, 1, 1) 
     num_steps = trajectories.shape[0] - 1
 
     frames = []
     for i in self.frame_indices(trajectories.shape[0]):
-      panels = [images_to_grid(display(trajectories[i]), num_rows)]
-      if self._params["show_pred_x0"] and pred_x0 is not None:
-        panels.append(images_to_grid(pred_x0[min(i, pred_x0.shape[0] - 1)].cpu(), num_rows))
+      panels = [images_to_grid(display(trajectories[i]), images_per_row)]
+      if p["show_pred_x0"] and pred_x0 is not None:
+        panels.append(images_to_grid(pred_x0[min(i, pred_x0.shape[0] - 1)].cpu(), images_per_row))
       frames.append(
         label_frame(
-          concat_horizontally(panels), 
-          f"step {i} / {num_steps}", 
-          self._params["gif_scale"]
+          concat_horizontally(panels),
+          f"step {i} / {num_steps}",
+          p["gif_scale"]
         )
       )
-    save_gif(frames, os.path.join(folder, "process.gif"), duration = self._params["gif_frame_duration"], hold_last = 1500)
+    save_gif(frames, os.path.join(folder, "process.gif"), duration = p["gif_frame_duration"], hold_last = 1500)
 
-    num_rows = min(8, num_display)
-    columns = np.linspace(0, trajectories.shape[0] - 1, 10).round().astype(int)
-    strip = torch.stack([display(trajectories[c][:num_rows]) for c in columns], dim = 1).flatten(0, 1) # (rows * cols, C, H, W), row major
-    upscale(images_to_grid(strip, len(columns)), self._params["gif_scale"]).save(os.path.join(folder, "process_strip.png"))
+    num_strip_rows = min(8, num_display)
+    columns = np.linspace(0, num_steps, min(11, num_steps + 1)).round().astype(int)
+    strip = torch.stack([display(trajectories[c][:num_strip_rows]) for c in columns], dim = 1).flatten(0, 1)  
+    upscale(images_to_grid(strip, len(columns)), p["gif_scale"]).save(os.path.join(folder, "process_strip.png"))
 
-    upscale(images_to_grid(samples.cpu(), int(math.ceil(math.sqrt(num_display)))), self._params["gif_scale"]).save(os.path.join(folder, "samples.png"))
+    upscale(images_to_grid(samples.cpu(), images_per_row), p["gif_scale"]).save(os.path.join(folder, "samples.png"))
+
 
   def get_inpainting_images(self, num_images):
     """
