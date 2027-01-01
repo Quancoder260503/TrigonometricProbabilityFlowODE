@@ -1,7 +1,6 @@
 # Trigonometric Probability Flow ODE Solver
 
-A training-free multistep solver for pretrained [EDM](https://github.com/NVlabs/edm) diffusion models (Karras et al., 2022). It solves the probability flow ODE in the angle ω = arctan(σ / σ_data), reuses previous network evaluations, and can apply a corrector at no extra cost, so N noise levels need N function evaluations (NFE).
-
+A training-free multistep solver for pretrained [EDM](https://github.com/NVlabs/edm) diffusion models (Karras et al., 2022). It solves the probability flow ODE in the angle ω = arctan(σ / σ_data), reuses previous network evaluations, and can apply a corrector at no extra cost, so N noise levels need N function evaluations (NFE). This is a personal project and the goal is to show an improvement over the 2nd order Heun solver of EDM at a low NFE, however the step sizes are a simple hand-picked heuristic, not an optimal schedule leaving some room for improvement in the future.
 
 ## Results
 
@@ -149,7 +148,20 @@ The models were trained on datasets with their own terms. [FFHQ](https://github.
 
 This project is not affiliated with or endorsed by NVIDIA or OpenAI.
 
-If you use the EDM code or checkpoints, please cite the original paper:
+## Citation
+
+If you find this project useful, you can cite it as:
+
+```bibtex
+@misc{le2026trigflowsolver,
+  author       = {Le, Minh Quan},
+  title        = {Trigonometric Probability Flow {ODE} Solver},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Quancoder260503/ProbabilityFlowODE}}
+}
+```
+
+If you use the EDM code or checkpoints, please also cite the original paper:
 
 ```bibtex
 @inproceedings{Karras2022edm,
