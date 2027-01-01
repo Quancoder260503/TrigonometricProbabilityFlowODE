@@ -36,14 +36,7 @@ Networks and preconditioning from EDM
       https://arxiv.org/abs/2105.05233 (ADM -> DhariwalUNet)
   [4] A. Nichol, P. Dhariwal. Improved Denoising Diffusion Probabilistic Models. ICML 2021.
       https://arxiv.org/abs/2102.09672 (iDDPM preconditioning)
-
-  BibTeX for [1] :
-  @inproceedings{Karras2022edm,
-    author = {Tero Karras and Miika Aittala and Timo Aila and Samuli Laine},
-    title = {Elucidating the Design Space of Diffusion-Based Generative Models},
-    booktitle = {Proc. NeurIPS},
-    year = {2022}
-  }
+      
 =====================================
 '''
 
