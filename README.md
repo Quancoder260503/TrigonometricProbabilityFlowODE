@@ -2,7 +2,6 @@
 
 A training-free multistep solver for pretrained [EDM](https://github.com/NVlabs/edm) diffusion models (Karras et al., 2022). It solves the probability flow ODE in the angle ω = arctan(σ / σ_data), reuses previous network evaluations, and can apply a corrector at no extra cost, so N noise levels need N function evaluations (NFE).
 
-This is a personal blog project. The goal is to show an improvement over the 2nd order Heun solver of EDM at a low NFE. The step sizes are a simple hand-picked heuristic, not an optimal schedule.
 
 ## Results
 
